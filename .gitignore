@@ -1,0 +1,37 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Diretório de dependências
+node_modules/
+
+# Variáveis de ambiente
+.env
+.env.test
+.env.local
+
+# Banco de dados SQLite
+# (Normalmente evitamos commitar o banco de dados principal no repositório)
+*.sqlite
+*.sqlite3
+*.db
+*.db3
+database.sqlite
+
+# Arquivos de sistema operacional
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Diretórios de build/distribuição/cobertura de testes
+dist/
+build/
+coverage/
+.nyc_output/
