@@ -2,14 +2,16 @@ const getTopWordsUseCase = require('./GetTopWordsUseCase');
 
 class GenerateSentencesUseCase {
     async execute(filters) {
+        const startTime = performance.now();
+
         // Aceitar também 'words_count', com fallback ao default 10 se não for fornecido
-        const { year, words_count = 10 } = filters;
+        const { year, words_count = 10, temperature = 0.3, ignore_words, sentences = 5 } = filters;
         
         // Passo A: Obter o top words usando o UseCase existente
-        const topWordsObjects = getTopWordsUseCase.execute({ year, limit: words_count });
+        const topWordsData = getTopWordsUseCase.execute({ year, limit: words_count, ignore_words });
         
         // Extrair apenas o array de strings
-        const wordsArray = topWordsObjects.map(item => item.word);
+        const wordsArray = topWordsData.topWords.map(item => item.word);
         
         if (wordsArray.length === 0) {
             return { sentences: [] };
@@ -17,9 +19,9 @@ class GenerateSentencesUseCase {
 
         const wordsString = wordsArray.join(', ');
 
-        const systemPrompt = "Você é um professor de inglês rigoroso. Sua tarefa é criar frases coerentes e úteis para estudantes de idiomas utilizando uma lista específica de palavras fornecidas. Regras absolutas: 1) Você deve destacar as palavras fornecidas em negrito usando Markdown (ex: **palavra**). 2) Você deve retornar estritamente um objeto JSON contendo um array chamado 'sentences'. Cada item do array deve ter 'english_sentence' e 'portuguese_translation'. Nenhuma palavra fora do JSON deve ser gerada.";
+        const systemPrompt = "Você é um professor de inglês rigoroso. Sua tarefa é criar frases coerentes e úteis para estudantes de idiomas utilizando uma lista específica de palavras fornecidas. Regras absolutas: 1) Você deve destacar as palavras fornecidas em negrito usando Markdown (ex: **palavra**). 2) Você deve retornar estritamente um objeto JSON contendo um array chamado 'sentences'. Cada item do array deve ter 'english_sentence' e 'portuguese_translation'. 3) Não utilize palavrões, linguagem ofensiva ou termos inadequados sob nenhuma circunstância. Nenhuma palavra fora do JSON deve ser gerada.";
         
-        const userPrompt = `Crie 5 frases utilizando o máximo possível destas palavras: [${wordsString}].`;
+        const userPrompt = `Crie ${sentences} frases curtas utilizando o máximo possível destas palavras: [${wordsString}].`;
 
         // Passo B: Requisição HTTP POST para o LM Studio (fetch nativo do Node.js)
         try {
@@ -33,7 +35,7 @@ class GenerateSentencesUseCase {
                         { role: 'system', content: systemPrompt },
                         { role: 'user', content: userPrompt }
                     ],
-                    temperature: 0.3,
+                    temperature: temperature,
                     stream: false
                 })
             });
@@ -44,6 +46,7 @@ class GenerateSentencesUseCase {
 
             const data = await response.json();
             const textResponse = data.choices[0]?.message?.content || "";
+            const totalTokensUsed = data.usage?.total_tokens || 0;
 
             // Tratamento: limpar backticks do Markdown caso a LLM retorne-os
             let cleanJsonString = textResponse.trim();
@@ -59,6 +62,11 @@ class GenerateSentencesUseCase {
             cleanJsonString = cleanJsonString.trim();
 
             const parsedJson = JSON.parse(cleanJsonString);
+            
+            const endTime = performance.now();
+            parsedJson.processing_time_ms = Math.round(endTime - startTime);
+            parsedJson.llm_tokens_used = totalTokensUsed;
+
             return parsedJson;
 
         } catch (error) {
