@@ -4,13 +4,17 @@ class GetTopWordsUseCase {
     execute(filters) {
         const startTime = performance.now();
 
-        // Lista padrão de fallback
         const defaultIgnoreWords = "oh,yeah,ooh,ah,baby,la,na,uh,wanna,gonna,cause,em";
-        const { year, artist, limit = 100, ignore_words = defaultIgnoreWords } = filters;
+        const { year, artist, limit = 100, ignore_words } = filters;
         
+        let mergedIgnore = defaultIgnoreWords;
+        if (ignore_words && ignore_words.trim().length > 0) {
+            mergedIgnore += "," + ignore_words;
+        }
+
         // Cria um Set O(1) nativo do JS para busca ultrarrápida (limpando espaços vazios)
         const ignoredSet = new Set(
-            ignore_words.split(',').map(w => w.trim().toLowerCase()).filter(w => w)
+            mergedIgnore.split(',').map(w => w.trim().toLowerCase()).filter(w => w)
         );
 
         // 1. Busca os dicionários brutos na infraestrutura

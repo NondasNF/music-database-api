@@ -39,6 +39,23 @@ class SongRepository {
         const stmt = db.prepare(query);
         return stmt.all(...params);
     }
+    getSongById(id) {
+        const query = `SELECT vocabulary, full_lyrics FROM songs WHERE id = ?`;
+        const stmt = db.prepare(query);
+        return stmt.get(parseInt(id, 10));
+    }
+    getSongsByIds(ids) {
+        if (!ids || ids.length === 0) return [];
+        const placeholders = ids.map(() => '?').join(',');
+        const query = `SELECT id, title, artist, vocabulary, full_lyrics FROM songs WHERE id IN (${placeholders})`;
+        const stmt = db.prepare(query);
+        return stmt.all(...ids.map(id => parseInt(id, 10)));
+    }
+    getArtists() {
+        const query = `SELECT DISTINCT artist FROM songs WHERE artist IS NOT NULL AND artist != '' ORDER BY artist ASC`;
+        const stmt = db.prepare(query);
+        return stmt.all();
+    }
 }
 
 module.exports = new SongRepository();
